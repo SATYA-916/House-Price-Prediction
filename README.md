@@ -21,6 +21,7 @@ flowchart LR
         C["Client / API Consumer"] -->|"GET /"| APP
         C -->|"GET /health"| APP
         C -->|"POST /predict"| APP
+        C -->|"POST /predictfile"| APP
     end
 ```
 
@@ -154,4 +155,13 @@ curl -X POST "http://127.0.0.1:8000/predict" \
     "Latitude": 37.88,
     "Longitude": -122.23
   }'
+```
+
+### `POST /predictfile`
+Accepts a multipart CSV file upload (`f`) containing the 8 required feature columns, appends a `prediction` column (`model.predict(...) * 100000`), and streams the resulting CSV back as `predictions.csv` (`text/csv`). Returns HTTP `400` if any required columns are missing or the CSV is invalid.
+
+```bash
+curl -X POST "http://127.0.0.1:8000/predictfile" \
+  -F "f=@houses.csv" \
+  -o predictions.csv
 ```
