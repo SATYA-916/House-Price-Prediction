@@ -1,0 +1,210 @@
+
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>California House Price Prediction</title>
+
+    <style>
+        body {
+            font-family: Arial, sans-serif;
+            background: #f1f5f9;
+            margin: 0;
+            padding: 30px;
+        }
+
+        .container {
+            max-width: 550px;
+            margin: auto;
+            background: white;
+            padding: 25px;
+            border-radius: 12px;
+            box-shadow: 0 3px 12px #ccc;
+        }
+
+        h2 {
+            text-align: center;
+            color: #1e293b;
+        }
+
+        input, button {
+            width: 100%;
+            padding: 11px;
+            margin: 8px 0;
+            box-sizing: border-box;
+            border: 1px solid #ccc;
+            border-radius: 6px;
+        }
+
+        button {
+            background: #2563eb;
+            color: white;
+            border: none;
+            cursor: pointer;
+        }
+
+        button:hover {
+            background: #1d4ed8;
+        }
+
+        #result {
+            margin-top: 15px;
+            font-weight: bold;
+            text-align: center;
+        }
+
+        hr {
+            margin: 30px 0;
+        }
+    </style>
+</head>
+
+<body>
+
+<div class="container">
+
+    <h2>California House Price Prediction</h2>
+
+    <form id="predictionForm">
+
+        <input type="number" step="any" name="MedInc"
+            placeholder="Median Income" required>
+
+        <input type="number" step="any" name="HouseAge"
+            placeholder="House Age" required>
+
+        <input type="number" step="any" name="AveRooms"
+            placeholder="Average Rooms" required>
+
+        <input type="number" step="any" name="AveBedrms"
+            placeholder="Average Bedrooms" required>
+
+        <input type="number" step="any" name="Population"
+            placeholder="Population" required>
+
+        <input type="number" step="any" name="AveOccup"
+            placeholder="Average Occupancy" required>
+
+        <input type="number" step="any" name="Latitude"
+            placeholder="Latitude" required>
+
+        <input type="number" step="any" name="Longitude"
+            placeholder="Longitude" required>
+
+        <button type="submit">Predict House Price</button>
+
+    </form>
+
+    <div id="result"></div>
+
+    <hr>
+
+    <h2>Bulk CSV Prediction</h2>
+
+    <form id="fileForm">
+        <input type="file" id="csvFile" accept=".csv" required>
+        <button type="submit">Upload CSV and Predict</button>
+    </form>
+
+    <div id="fileResult"></div>
+
+</div>
+
+<script>
+
+    // Replace with your deployed Render URL later
+    const API_URL = "https://house-price-prediction-9j00.onrender.com";
+
+    // Individual prediction
+    document.getElementById("predictionForm").addEventListener("submit",
+        async function(e) {
+
+            e.preventDefault();
+
+            const formData = new FormData(this);
+            const data = {};
+
+            formData.forEach((value, key) => {
+                data[key] = Number(value);
+            });
+
+            const result = document.getElementById("result");
+            result.innerText = "Predicting...";
+
+            try {
+                const response = await fetch(`${API_URL}/predict`, {
+                    method: "POST",
+                    headers: {
+                        "Content-Type": "application/json"
+                    },
+                    body: JSON.stringify(data)
+                });
+
+                const output = await response.json();
+
+                if (!response.ok) {
+                    throw new Error(output.detail || "Prediction failed");
+                }
+
+                result.innerText =
+                    "Predicted House Price: $" +
+                    Number(output.predicted_price).toLocaleString(
+                        "en-US",
+                        { maximumFractionDigits: 2 }
+                    );
+
+            } catch (error) {
+                result.innerText = "Error: " + error.message;
+            }
+        }
+    );
+
+
+    // CSV prediction
+    document.getElementById("fileForm").addEventListener("submit",
+        async function(e) {
+
+            e.preventDefault();
+
+            const file = document.getElementById("csvFile").files[0];
+
+            const formData = new FormData();
+            formData.append("f", file);
+
+            const result = document.getElementById("fileResult");
+            result.innerText = "Processing CSV...";
+
+            try {
+                const response = await fetch(`${API_URL}/predictfile`, {
+                    method: "POST",
+                    body: formData
+                });
+
+                if (!response.ok) {
+                    const error = await response.json();
+                    throw new Error(error.detail || "CSV prediction failed");
+                }
+
+                const blob = await response.blob();
+                const url = URL.createObjectURL(blob);
+
+                const link = document.createElement("a");
+                link.href = url;
+                link.download = "predictions.csv";
+                link.click();
+
+                URL.revokeObjectURL(url);
+
+                result.innerText = "CSV predictions downloaded successfully!";
+
+            } catch (error) {
+                result.innerText = "Error: " + error.message;
+            }
+        }
+    );
+
+</script>
+
+</body>
+</html>
